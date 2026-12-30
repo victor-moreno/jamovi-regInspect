@@ -1,4 +1,5 @@
 {
+    "code": "ca",
     "domain": "messages",
     "locale_data": {
         "messages": {
@@ -510,6 +511,18 @@
             ],
             "ΔR²": [
                 "ΔR²"
+            ],
+            "The model has a term with several coefficients: the VIF column shows GVIF^(1/(2·df)), comparable to the square root of a VIF, for all terms": [
+                "El model té un terme amb diversos coeficients: la columna VIF mostra GVIF^(1/(2·gl)), comparable a l'arrel quadrada d'un VIF, per a tots els termes"
+            ],
+            "Model fit issue detected!": [
+                "Problema d'ajust del model!"
+            ],
+            "It appears that your model has a 'singularity' problem. This usually means that the model is having trouble distinguishing between certain effects because some variables are too closely related or there isn't enough data to estimate all the effects reliably. To resolve this, consider simplifying the model by removing some of the effects or checking if your data might have redundant or highly correlated variables.": [
+                "Sembla que el vostre model té un problema de «singularitat». Sol voler dir que el model no pot distingir entre certs efectes perquè algunes variables estan massa relacionades o no hi ha prou dades per estimar tots els efectes de manera fiable. Per resoldre-ho, simplifiqueu el model traient-ne alguns efectes o comproveu si les dades tenen variables redundants o molt correlacionades."
+            ],
+            "Linear model contains aliased coefficients (singular fit)": [
+                "El model lineal conté coeficients redundants (ajust singular)"
             ]
         }
     }

@@ -741,3 +741,19 @@ msgstr "con 'Colorear por' establecido, ajusta y dibuja una línea (y banda) por
 #: regInspect/results/modelComp.columns.title
 msgid "ΔR²"
 msgstr "ΔR²"
+
+#: R/reginspect.b.R
+msgid "The model has a term with several coefficients: the VIF column shows GVIF^(1/(2·df)), comparable to the square root of a VIF, for all terms"
+msgstr "El modelo tiene un término con varios coeficientes: la columna VIF muestra GVIF^(1/(2·gl)), comparable a la raíz cuadrada de un VIF, para todos los términos"
+
+#: R/reginspect.b.R
+msgid "Model fit issue detected!"
+msgstr "¡Problema de ajuste del modelo!"
+
+#: R/reginspect.b.R
+msgid "It appears that your model has a 'singularity' problem. This usually means that the model is having trouble distinguishing between certain effects because some variables are too closely related or there isn't enough data to estimate all the effects reliably. To resolve this, consider simplifying the model by removing some of the effects or checking if your data might have redundant or highly correlated variables."
+msgstr "Parece que su modelo tiene un problema de «singularidad». Suele significar que el modelo no puede distinguir entre ciertos efectos porque algunas variables están demasiado relacionadas o no hay datos suficientes para estimar todos los efectos de forma fiable. Para resolverlo, simplifique el modelo quitando algunos efectos o compruebe si los datos tienen variables redundantes o muy correlacionadas."
+
+#: R/reginspect.b.R
+msgid "Linear model contains aliased coefficients (singular fit)"
+msgstr "El modelo lineal contiene coeficientes redundantes (ajuste singular)"

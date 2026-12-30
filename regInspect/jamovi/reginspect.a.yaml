@@ -410,8 +410,8 @@ options:
       description:
           ui: >
               draw the analysed observations on the marginal means plot.
-              'Partial residuals' (default) adds back each observation's
-              residual to the plotted term's own fitted contribution, so the
+              'Partial residuals' (default) adds each observation's
+              residual to the marginal mean at its own values, so the
               cloud stays correct on the plot's adjusted scale -- with a
               single predictor this is identical to the raw dependent
               variable. 'Raw values' plots the dependent variable itself,

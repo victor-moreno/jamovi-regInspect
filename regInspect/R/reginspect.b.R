@@ -780,7 +780,7 @@ regInspectClass <- R6::R6Class(
             table$setNote(
                 "n",
                 jmvcore::format(
-                    "Models estimated using sample size of N={n}",
+                    .("Models estimated using sample size of N={n}"),
                     n=length(models[[1]]$fitted.values)
                 )
             )
@@ -877,6 +877,10 @@ regInspectClass <- R6::R6Class(
                 coefScaled <- modelScaled$coef
                 terms <- termsAll[[i]]
                 rowTerms <- jmvcore::decomposeTerms(rownames(coef))
+
+                # confint() keeps the aliased coefficients summary() drops
+                CI <- CI[rownames(coef), , drop=FALSE]
+                CIScaled <- CIScaled[rownames(coefScaled), , drop=FALSE]
 
                 for (j in seq_along(terms)) {
                     term <- terms[[j]]
@@ -1006,6 +1010,7 @@ regInspectClass <- R6::R6Class(
                     names <- rownames(VIF)
                     VIF <- VIF[,3]
                     names(VIF) <- names
+                    table$setNote("gvif", .("The model has a term with several coefficients: the VIF column shows GVIF^(1/(2·df)), comparable to the square root of a VIF, for all terms"))
                 }
 
                 rowTerms <- jmvcore::decomposeTerms(names(VIF))
@@ -1323,7 +1328,7 @@ regInspectClass <- R6::R6Class(
                         .("Observed data not shown: '{var}' is a covariate here, binned to -1SD/Mean/+1SD -- no observation has a real position on it."),
                         var=suppressedVar))
                 } else {
-                    ptData <- private$.emmPointData(modelNo, term, termB64, names)
+                    ptData <- private$.emmPointData(modelNo, term, termB64, names, data)
                 }
             }
 
@@ -1404,22 +1409,19 @@ regInspectClass <- R6::R6Class(
                 ggtheme + theme(panel.spacing = unit(2, "lines"))
 
             if (length(captions) > 0)
-                p <- p + labs(caption=paste(captions, collapse='\n'))
+                p <- p + labs(caption=paste(strwrap(captions, 70), collapse='\n'))
 
             return(p)
         },
 
         # observed points to overlay on an emm plot for `term` (up to 3
         # variable names, NA-padded): x = the observation's own value for
-        # term[1]; y = partial residuals (this term's own fitted
-        # contribution + the observation's residual, jmvcore/car's usual
-        # component+residual definition) or the raw dependent variable,
-        # per `emmPoints`. Colour/facet columns reuse the B64 names already
-        # used by the emm summary table `data`, so the same aes_string()
-        # mappings apply to both layers. Returns NULL if this term has no
-        # own contribution to the model (e.g. only appears in a higher-order
-        # interaction with a variable outside `term`).
-        .emmPointData = function(modelNo, term, termB64, names) {
+        # term[1]; y = partial residuals (the plotted marginal mean at the
+        # observation's own values + its residual) or the raw dependent
+        # variable, per `emmPoints`. Colour/facet columns reuse the B64 names
+        # already used by the plot's `data`, so the same aes_string()
+        # mappings apply to both layers.
+        .emmPointData = function(modelNo, term, termB64, names, data) {
             dp <- self$dataProcessed
             depB64 <- jmvcore::toB64(self$options$dep)
             covs <- self$options$covs
@@ -1432,16 +1434,7 @@ regInspectClass <- R6::R6Class(
                 x <- factor(jmvcore::fromB64(as.character(col)), levels=jmvcore::fromB64(levels(col)))
             }
 
-            if (self$options$emmPoints == 'raw') {
-                y <- dp[[depB64]]
-            } else {
-                fit <- private$.partialFitForTerm(modelNo, termB64[ ! is.na(termB64)])
-                if (is.null(fit))
-                    return(NULL)
-                y <- fit + self$residuals[[modelNo]]
-            }
-
-            df <- data.frame(x=x, .y=y)
+            df <- data.frame(x=x)
             names(df)[1] <- names$x
 
             if ( ! is.na(termB64[2])) {
@@ -1453,47 +1446,35 @@ regInspectClass <- R6::R6Class(
                 df[[ names$plots ]] <- factor(jmvcore::fromB64(as.character(col)), levels=jmvcore::fromB64(levels(col)))
             }
 
+            if (self$options$emmPoints == 'raw')
+                df$.y <- dp[[depB64]]
+            else
+                df$.y <- private$.emmAtObservations(df, data, names) + self$residuals[[modelNo]]
+
             return(df)
         },
 
-        # partial fit for a set of variables (B64 names, no NAs): the sum of
-        # every model term whose own variables are entirely contained in
-        # `termB64`, evaluated at each observation's own data (car/termplot's
-        # "component" -- add residuals for the "component + residual", i.e.
-        # partial residual). With a single-predictor model this equals the
-        # model's full fitted value, so partial residuals reduce to the raw
-        # dependent variable exactly.
-        .partialFitForTerm = function(modelNo, termB64) {
-            model <- self$models[[modelNo]]
-            tt <- stats::terms(model)
-            labels <- attr(tt, 'term.labels')
-            if (length(labels) == 0)
-                return(NULL)
+        # the plotted marginal mean at each observation's own values of the
+        # plotted variables, read off the plot's own data, so that points and
+        # line agree whatever the model's interactions and the averaging over
+        # the other variables. a covariate enters the model linearly, so
+        # interpolating between the plot's x values is exact
+        .emmAtObservations = function(df, data, names) {
+            groups <- c(names$lines, names$plots)
+            key <- function(d) if (length(groups) == 0) rep('', nrow(d)) else do.call(paste, c(unname(lapply(d[groups], as.integer)), sep='-'))
+            obsKey <- key(df)
+            lineKey <- key(data)
 
-            factorsMat <- attr(tt, 'factors')
-            varNames <- rownames(factorsMat)
-
-            covered <- vapply(labels, function(lbl) {
-                vars <- varNames[factorsMat[, lbl] > 0]
-                all(vars %in% termB64)
-            }, logical(1))
-
-            if ( ! any(covered))
-                return(NULL)
-
-            # predict(..., type='terms') mean-centres every term column
-            # (attr(,'constant') is what was subtracted out, summed across
-            # ALL terms); summing only the covered subset and adding that
-            # constant back gives a prediction anchored on the response's
-            # own scale, using each observation's own value for the terms in
-            # `termB64` and every other term's mean contribution -- i.e.
-            # exactly the reference-grid definition this needs, matching a
-            # continuous covariate held at its mean exactly, and a factor at
-            # its frequency-weighted average (a mild mismatch from emmeans'
-            # default equal-weighting, only when 'termB64' excludes an
-            # unbalanced factor -- flagged in task_plan.md, not chased for v1).
-            ptTerms <- stats::predict(model, type='terms')
-            as.numeric(rowSums(ptTerms[, labels[covered], drop=FALSE]) + attr(ptTerms, 'constant'))
+            fit <- rep(NA_real_, nrow(df))
+            for (k in unique(obsKey)) {
+                obs <- which(obsKey == k)
+                line <- data[lineKey == k & ! is.na(data$emmean), ]
+                if (is.factor(data[[names$x]]))
+                    fit[obs] <- line$emmean[match(as.character(df[[names$x]][obs]), as.character(line[[names$x]]))]
+                else if (nrow(line) > 1)
+                    fit[obs] <- stats::approx(line[[names$x]], line$emmean, df[[names$x]][obs])$y
+            }
+            fit
         },
 
         #### Descriptive plots ----

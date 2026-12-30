@@ -24,7 +24,7 @@ analysis <- regInspect:::regInspectClass$new(options = options, data = mtcars)
 analysis$run()
 
 priv <- analysis$.__enclos_env__$private
-pts <- priv$.emmPointData(1, c("wt", NA, NA), c(jmvcore::toB64("wt"), NA, NA),
-                           list(x = jmvcore::toB64("wt")))
+state <- analysis$results$models[[1]]$emm[[1]]$emmPlot$state
+pts <- priv$.emmPointData(1, state$term, state$termB64, state$names, state$data)
 stopifnot(isTRUE(all.equal(sort(pts$.y), sort(mtcars$mpg), tolerance = 1e-6)))
 cat("   partial-residual smoke test passed (single predictor == raw y)\n")

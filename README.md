@@ -12,6 +12,10 @@ scatter plots throughout:
   r, p and the equation), an optional colour-by-group factor with per-group lines, and a
   scatterplot matrix -- independent of the model blocks, so it works even before one is built.
 
+With an interaction in the model, the partial residuals follow the plotted marginal means: each
+point is the marginal mean at that observation's values plus its residual. (Before 0.2.0 they left
+out the interaction, so the points could follow a different slope from the line.)
+
 Everything else (blocks/model builder, fit measures, coefficients, assumption checks, marginal
 means tables, saved output columns) is jmv's, unchanged.
 
