@@ -77,3 +77,35 @@ testthat::test_that("with a single predictor partial residuals are the raw value
     plot <- emmPlotData(analysis(mtcars, dep = "mpg", covs = "wt", blocks = list(list("wt")), emMeans = list("wt")))
     testthat::expect_equal(plot$points$.y, mtcars$mpg)
 })
+
+testthat::test_that("the VIF column says when it shows GVIF^(1/(2*df))", {
+
+    data <- mtcars
+    data$cyl <- factor(data$cyl)
+    a <- analysis(data, dep = "mpg", covs = c("wt", "hp"), factors = "cyl", collin = TRUE,
+        blocks = list(list("wt", "hp", "cyl")), refLevels = list(list(var = "cyl", ref = "4")))
+    testthat::expect_output(print(a$results$models[[1]]$assump$collin), "GVIF")
+
+    a <- analysis(data, dep = "mpg", covs = c("wt", "hp"), collin = TRUE, blocks = list(list("wt", "hp")))
+    testthat::expect_false(any(grepl("GVIF", capture.output(print(a$results$models[[1]]$assump$collin)))))
+})
+
+testthat::test_that("the sample size note is translated", {
+
+    options <- regInspect:::regInspectOptions$new(dep = "mpg", covs = "wt", blocks = list(list("wt")))
+    options$.__enclos_env__$private$.lang <- "es"
+    a <- regInspect:::regInspectClass$new(options = options, data = mtcars)
+    a$run()
+    testthat::expect_output(print(a$results$modelFit), "Modelos estimados")
+})
+
+testthat::test_that("long plot captions are wrapped", {
+
+    a <- analysis(mtcars, dep = "mpg", covs = c("wt", "hp"), blocks = list(list("wt", "hp")),
+        emMeans = list(c("wt", "hp")))
+    image <- a$results$models[[1]]$emm[[1]]$emmPlot
+    plot <- a$.__enclos_env__$private$.emmPlot(image, ggplot2::theme_bw(),
+        list(bw = FALSE, color = c("black", "black"), fill = c("white", "grey")))
+    lines <- strsplit(plot$labels$caption, "\n")[[1]]
+    testthat::expect_true(all(nchar(lines) <= 70))
+})
